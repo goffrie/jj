@@ -653,6 +653,20 @@ impl WorkspaceOperationRunner {
             .await
     }
 
+    /// Rebases descendants of rewritten commits and commits `tx`, without
+    /// exporting to Git or updating the working copy. This doesn't acquire the
+    /// Git import/export lock, so callers may already be holding it.
+    pub async fn commit_without_working_copy(
+        &mut self,
+        mut tx: Transaction,
+        description: impl Into<String>,
+    ) -> Result<(), RunnerError> {
+        self.rebase_mutable_descendants(&mut tx).await?;
+        let repo = tx.commit(description).await?;
+        self.user_repo = ReadonlyUserRepo::new(repo, self.env.new_id_prefix_context());
+        Ok(())
+    }
+
     /// Recovers a stale working copy in `workspace`. The working copy is
     /// snapshotted on top of the operation it was last updated at. Then the
     /// repo is loaded at the head operation and the working copy is updated to
