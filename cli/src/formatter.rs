@@ -334,6 +334,9 @@ pub struct ColorFormatter<W: Write> {
 
 impl<W: Write> ColorFormatter<W> {
     pub fn new(output: W, rules: Arc<Rules>, debug: bool) -> Self {
+        // Color selection is handled by the caller, so crossterm must not
+        // independently suppress colors based on NO_COLOR.
+        crossterm::style::force_color_output(true);
         Self {
             output,
             rules,
